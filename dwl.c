@@ -1751,7 +1751,7 @@ keypress(struct wl_listener *listener, void *data)
 	// Only one keysym for each level:
 	// multiple keysyms per keycode don't really exist in the real world
 	for (int i = 0; i < 2; i++)
-		group->keysyms[i] = keymap_get_one_sym_by_level(kb->keymap, keycode, layout, i);
+		group->keysyms[i] = keymap_get_one_sym_by_level(kb->keymap, keycode, 0, i);
 	group->mods = wlr_keyboard_get_modifiers(&group->wlr_group->keyboard);
 
 	wlr_idle_notifier_v1_notify_activity(idle_notifier, seat);
