@@ -133,7 +133,7 @@ static const char *nextcmd[] = { "playerctl", "next", NULL };
 static const char *prevcmd[] = { "playerctl", "previous", NULL };
 static const char *mailcmd[] = { "firefox", "--new-window", "https://proton.me", NULL };
 static const char *webcmd[]  = { "firefox", NULL };
-static const char *filecmd[] = { "foot", "--app-id=files", "lf", NULL };
+static const char *filecmd[] = { "foot", "--app-id=files", "yazi", NULL };
 static const char *calccmd[] = { "foot", "--app-id=calc", "qalc", NULL };
 static const char *musiccmd[] = { "spotify-launcher", NULL };
 
