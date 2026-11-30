@@ -3669,6 +3669,34 @@ xwaylandready(struct wl_listener *listener, void *data)
 }
 #endif
 
+/* Override bar and border colors with the ones generated from the wallpaper.
+ * Keeps the config.h defaults if the file is missing or incomplete. */
+static void
+loadcolors(void)
+{
+	const char *home = getenv("HOME");
+	char path[4096];
+	unsigned int v[6];
+	int i, n;
+	FILE *f;
+
+	if (!home)
+		return;
+	snprintf(path, sizeof(path), "%s/.cache/dwl/colors", home);
+	if (!(f = fopen(path, "r")))
+		return;
+	n = fscanf(f, "%6x %6x %6x %6x %6x %6x",
+			&v[0], &v[1], &v[2], &v[3], &v[4], &v[5]);
+	fclose(f);
+	if (n != 6)
+		return;
+
+	for (i = 0; i < 3; i++) {
+		colors[SchemeNorm][i] = v[i] << 8 | 0xff;
+		colors[SchemeSel][i] = v[i + 3] << 8 | 0xff;
+	}
+}
+
 int
 main(int argc, char *argv[])
 {
@@ -3691,6 +3719,7 @@ main(int argc, char *argv[])
 	/* Wayland requires XDG_RUNTIME_DIR for creating its communications socket */
 	if (!getenv("XDG_RUNTIME_DIR"))
 		die("XDG_RUNTIME_DIR must be set");
+        loadcolors();
 	setup();
 	run(startup_cmd);
 	cleanup();
