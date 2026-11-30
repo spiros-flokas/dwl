@@ -251,6 +251,13 @@ struct Monitor {
 	Drwl *drw;
 	Buffer *pool[2];
 	int lrpad;
+	unsigned int curtag; /* tag that owns the active layout settings */
+	struct {
+		float mfact;
+		int nmaster;
+		unsigned int sellt;
+		const Layout *lt[2];
+	} pertag[32]; /* tags[] is defined later, 32 is the bitmask limit */
 };
 
 typedef struct {
@@ -364,6 +371,7 @@ static void moveresize(const Arg *arg);
 static void outputmgrapply(struct wl_listener *listener, void *data);
 static void outputmgrapplyortest(struct wlr_output_configuration_v1 *config, int test);
 static void outputmgrtest(struct wl_listener *listener, void *data);
+static void pertagswitch(Monitor *m);
 static void pointerfocus(Client *c, LayerSurface* l, struct wlr_surface *surface,
 		double sx, double sy, uint32_t time);
 static void powermgrsetmode(struct wl_listener *listener, void *data);
@@ -1334,6 +1342,14 @@ createmon(struct wl_listener *listener, void *data)
 			wlr_output_state_set_transform(&state, r->rr);
 			break;
 		}
+	}
+
+	for (i = 0; i < LENGTH(m->pertag); i++) {
+		m->pertag[i].mfact = m->mfact;
+		m->pertag[i].nmaster = m->nmaster;
+		m->pertag[i].sellt = m->sellt;
+		m->pertag[i].lt[0] = m->lt[0];
+		m->pertag[i].lt[1] = m->lt[1];
 	}
 
 	/* The mode is a tuple of (width, height, refresh rate), and each
@@ -2466,6 +2482,33 @@ outputmgrtest(struct wl_listener *listener, void *data)
 }
 
 void
+pertagswitch(Monitor *m)
+{
+	uint32_t set = m->tagset[m->seltags];
+	unsigned int t = 0;
+
+	/* keep the current settings while their tag is still visible (preview) */
+	if (set & (1u << m->curtag))
+		return;
+
+	m->pertag[m->curtag].mfact = m->mfact;
+	m->pertag[m->curtag].nmaster = m->nmaster;
+	m->pertag[m->curtag].sellt = m->sellt;
+	m->pertag[m->curtag].lt[0] = m->lt[0];
+	m->pertag[m->curtag].lt[1] = m->lt[1];
+
+	while (!(set & (1u << t)))
+		t++;
+	m->curtag = t;
+
+	m->mfact = m->pertag[t].mfact;
+	m->nmaster = m->pertag[t].nmaster;
+	m->sellt = m->pertag[t].sellt;
+	m->lt[0] = m->pertag[t].lt[0];
+	m->lt[1] = m->pertag[t].lt[1];
+}
+
+void
 pointerfocus(Client *c, LayerSurface *l, struct wlr_surface *surface, double sx, double sy,
 		uint32_t time)
 {
@@ -3203,6 +3246,7 @@ toggleview(const Arg *arg)
 		return;
 
 	selmon->tagset[selmon->seltags] = newtagset;
+	pertagswitch(selmon);
 	focusclient(focustop(selmon), 1);
 	arrange(selmon);
 	drawbars();
@@ -3466,6 +3510,7 @@ view(const Arg *arg)
 	selmon->seltags ^= 1; /* toggle sel tagset */
 	if (arg->ui & TAGMASK)
 		selmon->tagset[selmon->seltags] = arg->ui & TAGMASK;
+	pertagswitch(selmon);
 	focusclient(focustop(selmon), 1);
 	arrange(selmon);
 	drawbars();
