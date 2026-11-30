@@ -29,6 +29,7 @@ static int log_level = WLR_ERROR;
 
 static const Rule rules[] = {
 	/* app_id             title       tags mask     isfloating   monitor */
+	{ "calc",             NULL,       0,            1,           -1 },
 	{ "Gimp_EXAMPLE",     NULL,       0,            1,           -1 }, /* Start on currently visible tags floating, not tiled */
 	{ "firefox_EXAMPLE",  NULL,       1 << 8,       0,           -1 }, /* Start on ONLY tag "9" */
     /* default/example rule: can be changed but cannot be eliminated; at least one rule must exist */
@@ -124,6 +125,17 @@ static const enum libinput_config_tap_button_map button_map = LIBINPUT_CONFIG_TA
 /* commands */
 static const char *termcmd[] = { "foot", NULL };
 static const char *menucmd[] = { "fuzzel", NULL };
+static const char *volup[]   = { "wpctl", "set-volume", "-l", "1.0", "@DEFAULT_AUDIO_SINK@", "5%+", NULL };
+static const char *voldown[] = { "wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", "5%-", NULL };
+static const char *volmute[] = { "wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle", NULL };
+static const char *playcmd[] = { "playerctl", "play-pause", NULL };
+static const char *nextcmd[] = { "playerctl", "next", NULL };
+static const char *prevcmd[] = { "playerctl", "previous", NULL };
+static const char *mailcmd[] = { "firefox", "--new-window", "https://proton.me", NULL };
+static const char *webcmd[]  = { "firefox", NULL };
+static const char *filecmd[] = { "foot", "--app-id=files", "lf", NULL };
+static const char *calccmd[] = { "foot", "--app-id=calc", "qalc", NULL };
+static const char *musiccmd[] = { "spotify-launcher", NULL };
 
 static const Key keys[] = {
 	/* modifier                  key                  function          argument */
@@ -151,6 +163,20 @@ static const Key keys[] = {
 	{ MODKEY,                    XKB_KEY_period,      focusmon,         {.i = WLR_DIRECTION_RIGHT} },
 	{ MODKEY|WLR_MODIFIER_SHIFT, XKB_KEY_comma,       tagmon,           {.i = WLR_DIRECTION_LEFT} },
 	{ MODKEY|WLR_MODIFIER_SHIFT, XKB_KEY_period,      tagmon,           {.i = WLR_DIRECTION_RIGHT} },
+	/* media, Fn and screenshot keys */
+	{ 0,                         XKB_KEY_XF86AudioRaiseVolume, spawn,   {.v = volup} },
+	{ 0,                         XKB_KEY_XF86AudioLowerVolume, spawn,   {.v = voldown} },
+	{ 0,                         XKB_KEY_XF86AudioMute,        spawn,   {.v = volmute} },
+	{ 0,                         XKB_KEY_XF86AudioPlay,        spawn,   {.v = playcmd} },
+	{ 0,                         XKB_KEY_XF86AudioNext,        spawn,   {.v = nextcmd} },
+	{ 0,                         XKB_KEY_XF86AudioPrev,        spawn,   {.v = prevcmd} },
+{ 0, XKB_KEY_XF86Tools, spawn, {.v = musiccmd} },
+	{ 0,                         XKB_KEY_XF86Mail,             spawn,   {.v = mailcmd} },
+	{ 0,                         XKB_KEY_XF86HomePage,         spawn,   {.v = webcmd} },
+	{ 0,                         XKB_KEY_XF86Explorer,         spawn,   {.v = filecmd} },
+	{ 0,                         XKB_KEY_XF86Calculator,       spawn,   {.v = calccmd} },
+	{ 0,                         XKB_KEY_Print,                spawn,   SHCMD("g=$(slurp) && grim -g \"$g\" - | wl-copy") },
+	{ WLR_MODIFIER_SHIFT,        XKB_KEY_Print,                spawn,   SHCMD("d=$HOME/Pictures/screenshots; mkdir -p $d && g=$(slurp) && grim -g \"$g\" $d/$(date +%F_%H-%M-%S).png") },
 	TAGKEYS(                     XKB_KEY_1,           0),
 	TAGKEYS(                     XKB_KEY_2,           1),
 	TAGKEYS(                     XKB_KEY_3,           2),
