@@ -393,6 +393,7 @@ static void tile(Monitor *m);
 static void togglebar(const Arg *arg);
 static void togglefloating(const Arg *arg);
 static void togglefullscreen(const Arg *arg);
+static void togglegaps(const Arg *arg);
 static void toggletag(const Arg *arg);
 static void toggleview(const Arg *arg);
 static void unlocksession(struct wl_listener *listener, void *data);
@@ -3115,6 +3116,9 @@ tile(Monitor *m)
 {
 	unsigned int mw, my, ty;
 	int i, n = 0;
+	int hg = gaps ? gappx / 2 : 0; /* half gap */
+	struct wlr_box a = {.x = m->w.x + hg, .y = m->w.y + hg,
+		.width = m->w.width - 2 * hg, .height = m->w.height - 2 * hg};
 	Client *c;
 
 	wl_list_for_each(c, &clients, link)
@@ -3124,21 +3128,21 @@ tile(Monitor *m)
 		return;
 
 	if (n > m->nmaster)
-		mw = m->nmaster ? (int)roundf(m->w.width * m->mfact) : 0;
+		mw = m->nmaster ? (int)roundf(a.width * m->mfact) : 0;
 	else
-		mw = m->w.width;
+		mw = a.width;
 	i = my = ty = 0;
 	wl_list_for_each(c, &clients, link) {
 		if (!VISIBLEON(c, m) || c->isfloating || c->isfullscreen)
 			continue;
 		if (i < m->nmaster) {
-			resize(c, (struct wlr_box){.x = m->w.x, .y = m->w.y + my, .width = mw,
-				.height = (m->w.height - my) / (MIN(n, m->nmaster) - i)}, 0);
-			my += c->geom.height;
+			resize(c, (struct wlr_box){.x = a.x + hg, .y = a.y + my + hg, .width = mw - 2 * hg,
+				.height = (a.height - my) / (MIN(n, m->nmaster) - i) - 2 * hg}, 0);
+			my += c->geom.height + 2 * hg;
 		} else {
-			resize(c, (struct wlr_box){.x = m->w.x + mw, .y = m->w.y + ty,
-				.width = m->w.width - mw, .height = (m->w.height - ty) / (n - i)}, 0);
-			ty += c->geom.height;
+			resize(c, (struct wlr_box){.x = a.x + mw + hg, .y = a.y + ty + hg,
+				.width = a.width - mw - 2 * hg, .height = (a.height - ty) / (n - i) - 2 * hg}, 0);
+			ty += c->geom.height + 2 * hg;
 		}
 		i++;
 	}
@@ -3168,6 +3172,13 @@ togglefullscreen(const Arg *arg)
 	Client *sel = focustop(selmon);
 	if (sel)
 		setfullscreen(sel, !sel->isfullscreen);
+}
+
+void
+togglegaps(const Arg *arg)
+{
+	gaps = !gaps;
+	arrange(selmon);
 }
 
 void
